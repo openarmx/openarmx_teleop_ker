@@ -1,5 +1,9 @@
 # openarmx_teleop_ker
 
+[English](README.md) | 简体中文
+
+**版本**：`V6.1`
+
 这是一个使用 KER 外骨骼遥操 OpenArm 机器人的 ROS 2 软件包。KER 关节数据可通过 **USB** 或低延迟 **UDP/Wi‑Fi** 读取，经 YAML 映射后发送给机器人控制器。节点源码不包含特定机器人名称或固定关节数量。
 
 > ⚠️ **安全须知：** 调试新配置时请使用 `use_fake_hardware:=true`，保持急停可用，设置较长的 `startup.ramp_sec`，并在上电前逐关节确认方向和限位。
@@ -68,7 +72,7 @@ ros2 launch openarm_bringup openarm.bimanual.launch.py \
 </details>
 
 <details>
-<summary>🤖 OpenArmX</summary>
+<summary>🤖 OpenArmX V6.1</summary>
 
 ```bash
 ros2 launch openarmx_bringup openarmx.bimanual.launch.py \
@@ -171,7 +175,7 @@ ros2 topic echo /joint_states
 
 ## 12. 版本
 
-**当前版本**：2.0.0
+**当前版本**：`V6.1`
 
 ## 13. 联系我们
 

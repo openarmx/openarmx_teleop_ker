@@ -2,6 +2,8 @@
 
 [中文文档 / Chinese](README_CN.md)
 
+**Version**: `V6.1`
+
 This ROS 2 package teleoperates OpenArm robots with a KER exoskeleton. KER joint data are read through **USB** or low-latency **UDP/Wi‑Fi**, converted by a YAML mapping, and sent to robot controllers. The node source contains no robot-specific names or fixed joint count.
 
 > ⚠️ **Safety notice:** use `use_fake_hardware:=true` while debugging a new configuration, keep the emergency stop available, set a sufficiently long `startup.ramp_sec`, and verify every joint direction and limit before enabling the motors.
@@ -69,7 +71,7 @@ Select its mapping with `robot:=openarm_2.0`. Change `use_fake_hardware` to `fal
 </details>
 
 <details>
-<summary>🤖 OpenArmX</summary>
+<summary>🤖 OpenArmX V6.1</summary>
 
 ```bash
 ros2 launch openarmx_bringup openarmx.bimanual.launch.py \
@@ -170,7 +172,7 @@ See the project LICENSE file or <http://creativecommons.org/licenses/by-nc-sa/4.
 
 ## 12. Version
 
-**Current version:** 2.0.0
+**Current version:** `V6.1`
 
 ## 13. Contact
 

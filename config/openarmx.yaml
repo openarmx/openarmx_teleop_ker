@@ -1,10 +1,10 @@
 schema_version: 2
-robot_info: {name: OpenArmX, model: v10}
+robot_info: {name: OpenArmX, model: OpenArmX}
 source: {type: ker, packet_field: angles, unit: degree, expected_length: 16}
 transform_defaults: {input_unit: degree, output_unit: rad, scale: 1.0, offset: 0.0, clamp_input: true, clamp_output: true}
 filter:
-  # 推荐使用 jump_reject；默认关闭，避免对正常遥操动作增加延迟。
-  enabled: false
+  # 孤立跳变拒收：对正常快速遥操动作零平滑延迟，仅拦截单帧异常尖峰。
+  enabled: true
   type: jump_reject
   max_delta: 20.0
   confirm_samples: 2
@@ -13,9 +13,16 @@ safety:
   reject_nan: true
   reject_infinite: true
   hold_last_valid: true
-  max_step: {enabled: false, values: {left_arm: [0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.01], right_arm: [0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.01]}}
+  # 按 250 Hz 控制周期（dt = 4 ms）对齐 OpenArmX 各轴速度上限的每拍最大步长。
+  max_step:
+    enabled: true
+    values:
+      left_arm: [0.018, 0.018, 0.024, 0.024, 0.038, 0.038, 0.038]
+      right_arm: [0.018, 0.018, 0.024, 0.024, 0.038, 0.038, 0.038]
+      left_gripper: [0.004]
+      right_gripper: [0.004]
 
-# Name every KER packet entry once.  Output joints refer to these names.
+# Name every KER packet entry once. Output joints refer to these names.
 source_channels:
   right_j1: 0
   right_j2: 1
@@ -37,30 +44,48 @@ source_channels:
 startup: {ramp_sec: 3.0}
 
 outputs:
-  # Controller joint order is exactly this list.  OpenArmX uses 7 arm joints
-  # plus finger_joint1 in each forward-position controller.
+  # OpenArmX 模块化架构：7 轴机械臂与 J8 夹爪彻底分离。
+  # 使用相对话题名以原生兼容 ROS 2 namespace；保留外骨骼物理标定斜率，
+  # 同时通过 min/max 严格钳位在 openarmx_arm_description 的 URDF 限位内。
   - name: left_arm
     type: forward_position
-    topic: /left_forward_position_controller/commands
+    topic: left_forward_position_controller/commands
     joints:
-      - {name: openarmx_left_joint1, source: left_j1, transform: {input_range: [-160, 80], output_range: [-3.490919, 1.302003]}}
-      - {name: openarmx_left_joint2, source: left_j2, transform: {input_range: [-150, 20], output_range: [-3.316125, 0.174533]}}
-      - {name: openarmx_left_joint3, source: left_j3, transform: {input_range: [-80, 90], output_range: [-1.570796, 1.570796]}}
-      - {name: openarmx_left_joint4, source: left_j4, transform: {input_range: [0, 130], output_range: [0, 2.443461]}}
-      - {name: openarmx_left_joint5, source: left_j5, transform: {input_range: [-90, 80], output_range: [-1.570796, 1.570796]}}
-      - {name: openarmx_left_joint6, source: left_j7, transform: {input_range: [-40, 50], output_range: [-0.785398, 0.785398]}}
-      - {name: openarmx_left_joint7, source: left_j6, transform: {input_range: [-90, 90], output_range: [1.570796, -1.570796]}}
-      - {name: openarmx_left_finger_joint1, source: left_trigger, transform: {input_unit: degree, output_unit: m, input_range: [-50, 0], output_range: [0.0, 0.044], scale: 1.0, offset: 0.0, clamp_input: true, clamp_output: true, min: 0.0, max: 0.044}}
+      - {name: openarmx_left_joint1, source: left_j1, transform: {input_range: [-160, 80], output_range: [-3.490919, 1.302003], min: -3.344, max: 1.250}}
+      - {name: openarmx_left_joint2, source: left_j2, transform: {input_range: [-150, 20], output_range: [-3.316125, 0.174533], min: -3.176, max: 0.017}}
+      - {name: openarmx_left_joint3, source: left_j3, transform: {input_range: [-80, 90], output_range: [-1.570796, 1.570796], min: -1.570, max: 1.570}}
+      - {name: openarmx_left_joint4, source: left_j4, transform: {input_range: [0, 130], output_range: [0, 2.443461], min: 0.0, max: 1.800}}
+      - {name: openarmx_left_joint5, source: left_j5, transform: {input_range: [-90, 80], output_range: [-1.570796, 1.570796], min: -1.500, max: 1.500}}
+      - {name: openarmx_left_joint6, source: left_j7, transform: {input_range: [-40, 50], output_range: [-0.785398, 0.785398], min: -0.750, max: 0.750}}
+      - {name: openarmx_left_joint7, source: left_j6, transform: {input_range: [-90, 90], output_range: [1.570796, -1.570796], min: -1.400, max: 1.400}}
+
   - name: right_arm
     type: forward_position
-    topic: /right_forward_position_controller/commands
+    topic: right_forward_position_controller/commands
     joints:
-      - {name: openarmx_right_joint1, source: right_j1, transform: {input_range: [-80, 160], output_range: [-1.396263, 3.490659]}}
-      - {name: openarmx_right_joint2, source: right_j2, transform: {input_range: [-20, 150], output_range: [-0.174533, 3.316125]}}
-      - {name: openarmx_right_joint3, source: right_j3, transform: {input_range: [-90, 90], output_range: [-1.570796, 1.570796]}}
-      - {name: openarmx_right_joint4, source: right_j4, transform: {input_range: [0, 130], output_range: [0, 2.443461]}}
-      - {name: openarmx_right_joint5, source: right_j5, transform: {input_range: [-90, 80], output_range: [-1.570796, 1.570796]}}
-      - {name: openarmx_right_joint6, source: right_j7, transform: {input_range: [-40, 50], output_range: [-0.785398, 0.785398]}}
-      - {name: openarmx_right_joint7, source: right_j6, transform: {input_range: [-90, 90], output_range: [1.570796, -1.570796]}}
-      # Right KER trigger is negative: -60 closed, 0 open.
+      - {name: openarmx_right_joint1, source: right_j1, transform: {input_range: [-80, 160], output_range: [-1.396263, 3.490659], min: -1.250, max: 3.344}}
+      - {name: openarmx_right_joint2, source: right_j2, transform: {input_range: [-20, 150], output_range: [-0.174533, 3.316125], min: -0.017, max: 3.176}}
+      - {name: openarmx_right_joint3, source: right_j3, transform: {input_range: [-90, 90], output_range: [-1.570796, 1.570796], min: -1.570, max: 1.570}}
+      - {name: openarmx_right_joint4, source: right_j4, transform: {input_range: [0, 130], output_range: [0, 2.443461], min: 0.0, max: 1.800}}
+      - {name: openarmx_right_joint5, source: right_j5, transform: {input_range: [-90, 80], output_range: [-1.570796, 1.570796], min: -1.500, max: 1.500}}
+      - {name: openarmx_right_joint6, source: right_j7, transform: {input_range: [-40, 50], output_range: [-0.785398, 0.785398], min: -0.750, max: 0.750}}
+      - {name: openarmx_right_joint7, source: right_j6, transform: {input_range: [-90, 90], output_range: [1.570796, -1.570796], min: -1.400, max: 1.400}}
+
+  # 独立 J8 夹爪输出：自动兼容 control_v2 / bimanual 的 Topic 与 Action 后端，无夹爪时自动静默跳过。
+  - name: left_gripper
+    type: gripper_auto
+    topic: left_gripper_controller/commands
+    fallback_topics:
+      - left_gripper_forward_position_controller/commands
+    action: left_gripper_controller/gripper_cmd
+    joints:
+      - {name: openarmx_left_finger_joint1, source: left_trigger, transform: {input_unit: degree, output_unit: m, input_range: [-50, 0], output_range: [0.0, 0.044], scale: 1.0, offset: 0.0, clamp_input: true, clamp_output: true, min: 0.0, max: 0.044}}
+
+  - name: right_gripper
+    type: gripper_auto
+    topic: right_gripper_controller/commands
+    fallback_topics:
+      - right_gripper_forward_position_controller/commands
+    action: right_gripper_controller/gripper_cmd
+    joints:
       - {name: openarmx_right_finger_joint1, source: right_trigger, transform: {input_unit: degree, output_unit: m, input_range: [0, 50], output_range: [0.044, 0.0], scale: 1.0, offset: 0.0, clamp_input: true, clamp_output: true, min: 0.0, max: 0.044}}
